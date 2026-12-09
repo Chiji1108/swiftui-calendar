@@ -36,7 +36,7 @@ struct PagedCalendar: View {
                 .frame(maxHeight: .infinity, alignment: .top)
                 .padding(.horizontal, 8)
             }
-            .navigationTitle(selectedYearMonth.formatted(.dateTime.month(.wide)))
+            .navigationTitle(selectedYearMonth.formatted(inCalendar(.dateTime.month(.wide))))
             .toolbar {
                 if !isSameMonth(selectedYearMonth, Date.now) {
                     Button("Today") {
@@ -51,6 +51,13 @@ struct PagedCalendar: View {
 
     private func isSameMonth(_ date: Date, _ other: Date) -> Bool {
         calendar.isDate(date, equalTo: other, toGranularity: .month)
+    }
+
+    /// Makes a format follow the calendar in the environment, as the layout does.
+    private func inCalendar(_ style: Date.FormatStyle) -> Date.FormatStyle {
+        var style = style
+        style.calendar = calendar
+        return style
     }
 }
 
