@@ -22,15 +22,15 @@ All versions listed are minimum required (or later versions).
 
 ## Features ✨
 
-- 🔄 Infinite scrolling support
-- 🎨 Truly unlimited customization possibilities: every cell is your own view
-- 📱 Support for both horizontal (paged) and vertical (scrollable) layouts
-- 🌍 Works with any calendar, not only the Gregorian one
-- 🗣️ Multi-language support based on user preferences
-- 📅 Customizable week start day
-- 🌓 Dark mode support
-- 📊 Both Month View and Week View support
-- 📈 High-performance design using modern APIs
+Many calendar libraries wrap UIKit or bring their own layout engine. This one is plain SwiftUI: `ScrollView`, lazy stacks and the scroll APIs of iOS 17, with no dependencies. The rest follows from that:
+
+- 🎨 Every cell is your own SwiftUI view, so there is no styling API to learn and no limit on the design
+- 🔄 Infinite scrolling, sideways (paged) or up and down (scrollable)
+- 📊 Month and week views from the same building blocks
+- 🌍 Any calendar, not only the Gregorian one, and any first day of the week
+- 🗣️ Weekday and month names in the user's language
+- 🌓 Dark mode, Dynamic Type and accessibility work as in the rest of your app, because the cells are yours
+- 📈 Months are built lazily, as they scroll into view
 
 ## Installation 💻
 
