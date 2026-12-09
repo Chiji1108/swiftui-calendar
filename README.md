@@ -22,9 +22,9 @@ All versions listed are minimum required (or later versions).
 ## Features ✨
 
 - 🔄 Infinite scrolling support
-- 🎨 Truly unlimited customization possibilities
-- 📱 Support for both Vertical (pagination) and Horizontal (scrollable) layouts
-- 🌍 Compatible with user-defined calendars beyond the Gregorian calendar
+- 🎨 Truly unlimited customization possibilities: every cell is your own view
+- 📱 Support for both horizontal (paged) and vertical (scrollable) layouts
+- 🌍 Works with any calendar, not only the Gregorian one
 - 🗣️ Multi-language support based on user preferences
 - 📅 Customizable week start day
 - 🌓 Dark mode support
@@ -39,11 +39,80 @@ Add the following to your `Package.swift` file:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/Chiji1108/swiftui-calendar.git", from: "1.0.0")
+    .package(url: "https://github.com/Chiji1108/swiftui-calendar.git", from: "2.0.0")
 ]
 ```
 
+In Xcode, choose **File > Add Package Dependencies…** and enter the same URL.
+
+## Usage 🚀
+
+The package gives you four views. You decide what a day looks like; they lay the days out.
+
+| View                     | What it lays out                                              |
+| ------------------------ | ------------------------------------------------------------- |
+| `WeekRow`                | The seven days of one week, in a row                          |
+| `WeekList`               | The weeks of one month, as a column of `WeekRow`s             |
+| `PagedCalendarList`      | Months without end, one per page, swiped sideways             |
+| `ScrollableCalendarList` | Months without end, one below the other, scrolled up and down |
+
+A month view with a row of weekday names takes this much:
+
+```swift
+import SwiftUI
+import SwiftUICalendar
+
+struct MonthView: View {
+    @Environment(\.calendar) private var calendar
+    @State private var selectedYearMonth = Date.now
+
+    var body: some View {
+        PagedCalendarList(selectedYearMonth: $selectedYearMonth) { yearMonth in
+            VStack {
+                WeekRow { date in
+                    Text(date, format: .dateTime.weekday(.narrow))
+                }
+
+                WeekList(yearMonth: yearMonth) { date in
+                    Text(calendar.component(.day, from: date), format: .number)
+                        .opacity(
+                            calendar.isDate(date, equalTo: yearMonth, toGranularity: .month)
+                                ? 1 : 0.4
+                        )
+                }
+            }
+        }
+    }
+}
+```
+
+- `selectedYearMonth` follows the month on screen. Set it to scroll to another month.
+- `yearMonth` is the first moment of the month being built.
+- `date` is the start of one day. A `WeekList` shows whole weeks, so its first and last rows can hold days of the neighboring months; the example above dims them.
+
+The package adds nothing to `Date` or `Calendar`. Inside your cells, use Foundation as usual: `calendar.isDateInToday(date)`, `calendar.isDateInWeekend(date)`, `calendar.component(.day, from: date)`, `date.formatted(...)`.
+
+### Calendar and first day of the week
+
+The views read the calendar from the SwiftUI environment. By default that is the one the user chose in Settings, including their first day of the week. To choose yourself, set it on any view above the calendar:
+
+```swift
+var calendar = Calendar(identifier: .gregorian)
+calendar.firstWeekday = 2  // Monday
+
+MonthView()
+    .environment(\.calendar, calendar)
+```
+
+Read the same calendar in your cells with `@Environment(\.calendar)`, as the example above does, so that your cells and the layout agree.
+
+### Documentation
+
+Every public type has documentation comments. In Xcode, Option-click a type, or choose **Product > Build Documentation**.
+
 ## Example 📝
+
+The [Example](Example/SwiftUICalendarExample) app contains both calendars below. It uses the package from this checkout, so changes you make to the package show up in the app.
 
 ### ScrollableCalendar
 
@@ -57,6 +126,8 @@ import SwiftUI
 import SwiftUICalendar
 
 struct ScrollableCalendar: View {
+    @Environment(\.calendar) private var calendar
+
     @Binding var selectedYearMonth: Date
 
     var body: some View {
@@ -64,9 +135,9 @@ struct ScrollableCalendar: View {
             VStack(spacing: 0) {
                 // MARK: Weekday Symbols
                 WeekRow { date in
-                    Text(date.weekdaySymbol(.veryShort))
+                    Text(date, format: .dateTime.weekday(.narrow))
                         .font(.system(size: 12, weight: .light))
-                        .foregroundStyle(date.isWeekend ? .secondary : .primary)
+                        .foregroundStyle(calendar.isDateInWeekend(date) ? .secondary : .primary)
                 }
                 .background(.gray.opacity(0.1))
 
@@ -76,7 +147,9 @@ struct ScrollableCalendar: View {
                     VStack(spacing: 4) {
                         // MARK: YearMonth Symbol
                         WeekRow { date in
-                            if date.weekday == yearMonth.startOfMonth.weekday {
+                            // `yearMonth` is the first day of the month, so this puts
+                            // the title above the column that day falls in.
+                            if weekday(of: date) == weekday(of: yearMonth) {
                                 VStack {
                                     Text(yearMonth.formatted(.dateTime.year()))
                                         .font(.system(size: 12, weight: .bold))
@@ -84,7 +157,7 @@ struct ScrollableCalendar: View {
                                         .font(.system(size: 24, weight: .bold))
                                 }
                                 .foregroundStyle(
-                                    yearMonth.isInSameYearMonth(Date.now) ? .accentColor : Color.primary
+                                    isSameMonth(yearMonth, Date.now) ? Color.accentColor : Color.primary
                                 )
                             } else {
                                 Spacer()
@@ -93,36 +166,37 @@ struct ScrollableCalendar: View {
 
                         // MARK: Calendar Body
                         WeekList(yearMonth: yearMonth) { date in
+                            let isToday = calendar.isDateInToday(date)
+                            let isWeekend = calendar.isDateInWeekend(date)
+
                             VStack {
                                 Divider()
 
                                 ZStack {
-                                    if date.isToday {
+                                    if isToday {
                                         Circle()
                                             .frame(width: 24, height: 24)
                                             .foregroundStyle(.tint)
                                     }
 
-                                    Text(date.day, format: .number)
-                                        .font(.system(size: 12, weight: date.isToday ? .bold : .light))
+                                    Text(calendar.component(.day, from: date), format: .number)
+                                        .font(.system(size: 12, weight: isToday ? .bold : .light))
                                         .frame(width: 24, height: 24)
                                         .foregroundStyle(
-                                            date.isToday
-                                                ? .white : date.isWeekend ? .secondary : .primary
+                                            isToday ? .white : isWeekend ? .secondary : .primary
                                         )
-
                                 }
                                 .frame(maxHeight: .infinity, alignment: .top)
                             }
                             .frame(height: 96)
-                            .opacity(date.isInSameYearMonth(yearMonth) ? 1 : 0)
+                            .opacity(isSameMonth(date, yearMonth) ? 1 : 0)
                         }
                     }
                 }
             }
-            .navigationTitle(selectedYearMonth.monthSymbol(.full))
+            .navigationTitle(selectedYearMonth.formatted(.dateTime.month(.wide)))
             .toolbar {
-                if !selectedYearMonth.isInSameYearMonth(Date.now) {
+                if !isSameMonth(selectedYearMonth, Date.now) {
                     Button("Today") {
                         withAnimation {
                             selectedYearMonth = Date.now
@@ -131,6 +205,14 @@ struct ScrollableCalendar: View {
                 }
             }
         }
+    }
+
+    private func isSameMonth(_ date: Date, _ other: Date) -> Bool {
+        calendar.isDate(date, equalTo: other, toGranularity: .month)
+    }
+
+    private func weekday(of date: Date) -> Int {
+        calendar.component(.weekday, from: date)
     }
 }
 
@@ -154,6 +236,8 @@ import SwiftUI
 import SwiftUICalendar
 
 struct PagedCalendar: View {
+    @Environment(\.calendar) private var calendar
+
     @Binding var selectedYearMonth: Date
 
     var body: some View {
@@ -162,33 +246,33 @@ struct PagedCalendar: View {
                 VStack(spacing: 0) {
                     // MARK: Weekday Symbols
                     WeekRow { date in
-                        Text(date.weekdaySymbol(.veryShort))
+                        Text(date, format: .dateTime.weekday(.narrow))
                             .font(.system(size: 12, weight: .light))
                     }
 
                     // MARK: Calendar Body
                     WeekList(yearMonth: yearMonth) { date in
                         ZStack {
-                            if date.isToday {
+                            if calendar.isDateInToday(date) {
                                 RoundedRectangle(cornerRadius: 8)
                                     .fill(.gray.opacity(0.2))
                             }
 
-                            Text(date.day, format: .number)
+                            Text(calendar.component(.day, from: date), format: .number)
                                 .padding(4)
                                 .font(.system(size: 12, weight: .light))
                                 .frame(maxHeight: .infinity, alignment: .top)
                         }
                         .frame(height: 80)
-                        .opacity(date.isInSameYearMonth(yearMonth) ? 1 : 0.4)
+                        .opacity(isSameMonth(date, yearMonth) ? 1 : 0.4)
                     }
                 }
                 .frame(maxHeight: .infinity, alignment: .top)
                 .padding(.horizontal, 8)
             }
-            .navigationTitle(selectedYearMonth.monthSymbol(.full))
+            .navigationTitle(selectedYearMonth.formatted(.dateTime.month(.wide)))
             .toolbar {
-                if !selectedYearMonth.isInSameYearMonth(Date.now) {
+                if !isSameMonth(selectedYearMonth, Date.now) {
                     Button("Today") {
                         withAnimation {
                             selectedYearMonth = Date.now
@@ -197,6 +281,10 @@ struct PagedCalendar: View {
                 }
             }
         }
+    }
+
+    private func isSameMonth(_ date: Date, _ other: Date) -> Bool {
+        calendar.isDate(date, equalTo: other, toGranularity: .month)
     }
 }
 
@@ -208,566 +296,27 @@ struct PagedCalendar: View {
 
 </details>
 
-## API Reference 📚
-
-### Date+Extensions
-
-A collection of Date extensions that provide useful helper methods for working with dates in calendar views.
-
-<details>
-<summary>Implementation</summary>
-
-```swift
-import Foundation
-
-public extension Date {
-    /// Returns the numeric year value of this date
-    var year: Int {
-        Calendar.current.component(.year, from: self)
-    }
-
-    /// Returns the numeric month value of this date
-    var month: Int {
-        Calendar.current.component(.month, from: self)
-    }
-
-    /// Returns the numeric day value of this date
-    var day: Int {
-        Calendar.current.component(.day, from: self)
-    }
-
-    /// Returns the numeric weekday value of this date
-    var weekday: Int {
-        Calendar.current.component(.weekday, from: self)
-    }
-
-    /// Returns the numeric week of the month value of this date
-    var weekOfMonth: Int {
-        Calendar.current.component(.weekOfMonth, from: self)
-    }
-
-    /// Returns whether the date is today
-    var isToday: Bool {
-        Calendar.current.isDateInToday(self)
-    }
-
-    /// Returns whether the date falls on a weekend
-    var isWeekend: Bool {
-        Calendar.current.isDateInWeekend(self)
-    }
-
-    /// Returns the first day of the month containing this date
-    var startOfMonth: Date {
-        Calendar.current.date(
-            from: Calendar.current.dateComponents([.year, .month], from: self))!
-    }
-
-    /// Returns the first day of the week containing this date
-    var startOfWeek: Date {
-        Calendar.current.date(
-            from: Calendar.current.dateComponents([.yearForWeekOfYear, .weekOfYear], from: self))!
-    }
-
-    /// Returns an array of dates representing all days in the week containing this date
-    var weekDates: [Date] {
-        let startDate = self.startOfWeek
-        let totalDays = Calendar.current.weekdaySymbols.count
-
-        return (0..<totalDays).compactMap { day in
-            Calendar.current.date(byAdding: .day, value: day, to: startDate)
-        }
-    }
-
-    /// Returns the number of weeks in the month containing this date
-    var weeksInMonth: Int {
-        Calendar.current.range(of: .weekOfMonth, in: .month, for: self)!.count
-    }
-
-    /// Checks if the given date is in the same year and month as this date
-    func isInSameYearMonth(_ date: Date) -> Bool {
-        self.startOfMonth == date.startOfMonth
-    }
-
-    /// Returns an array of dates representing months around this date
-    func monthsAround(bufferSize: Int) -> [Date] {
-        (-bufferSize...bufferSize).compactMap { month in
-            Calendar.current.date(byAdding: .month, value: month, to: self)
-        }
-    }
-
-    /// Defines the display style for month and weekday symbols
-    enum SymbolStyle {
-        case full
-        case short
-        case veryShort
-    }
-
-    /// Returns the month name in the specified style
-    func monthSymbol(_ style: SymbolStyle) -> String {
-        switch style {
-        case .full:
-            Calendar.current.standaloneMonthSymbols[self.month - 1]
-        case .short:
-            Calendar.current.shortStandaloneMonthSymbols[self.month - 1]
-        case .veryShort:
-            Calendar.current.veryShortStandaloneMonthSymbols[self.month - 1]
-        }
-    }
-
-    /// Returns the weekday name in the specified style
-    func weekdaySymbol(_ style: SymbolStyle) -> String {
-        switch style {
-        case .full:
-            Calendar.current.standaloneWeekdaySymbols[self.weekday - 1]
-        case .short:
-            Calendar.current.shortStandaloneWeekdaySymbols[self.weekday - 1]
-        case .veryShort:
-            Calendar.current.veryShortStandaloneWeekdaySymbols[self.weekday - 1]
-        }
-    }
-}
-```
-
-</details>
-
-<details>
-<summary>Usage</summary>
-
-```swift
-// Get the month name
-let monthName = Date().monthSymbol(.full) // "January", "February", etc.
-
-// Get the weekday name
-let weekdayName = Date().weekdaySymbol(.short) // "Mon", "Tue", etc.
-
-// Check if a date is today
-let isToday = Date().isToday // true or false
-
-// Check if a date is on a weekend
-let isWeekend = Date().isWeekend // true or false
-
-// Get the start of the month
-let firstDayOfMonth = Date().startOfMonth
-
-// Get all dates in the current week
-let weekDates = Date().weekDates // Array of 7 dates
-
-// Get the number of weeks in the current month
-let weekCount = Date().weeksInMonth // Usually 4, 5, or 6
-
-// Check if two dates are in the same year and month
-let isSameMonth = Date().isInSameYearMonth(anotherDate) // true or false
-
-// Get a range of months around the current date
-let monthsAround = Date().monthsAround(bufferSize: 3) // 7 dates, representing 7 months
-```
-
-</details>
-
-### ScrollableCalendarList
-
-A vertically scrollable infinite calendar view with automatic month detection and smooth scrolling.
-
-<details>
-<summary>Implementation</summary>
-
-```swift
-import SwiftUI
-
-public struct ScrollableCalendarList<Content>: View where Content: View {
-    @Binding var selectedYearMonth: Date
-    let content: (_ yearMonth: Date) -> Content
-
-    @State private var yearMonths: [Date] = []
-    @State private var isInitialRendering = true
-
-    public init(
-        selectedYearMonth: Binding<Date>,
-        @ViewBuilder content: @escaping (_ yearMonth: Date) -> Content
-    ) {
-        self._selectedYearMonth = selectedYearMonth
-        self.content = content
-    }
-
-    public var body: some View {
-        ScrollView(showsIndicators: false) {
-            LazyVStack {
-                ForEach(yearMonths, id: \.startOfMonth) { yearMonth in
-                    content(yearMonth)
-                        .onAppear {
-                            appendMonthsIfNeeded(for: yearMonth)
-                            if isInitialRendering, yearMonth.isInSameYearMonth(selectedYearMonth) {
-                                isInitialRendering = false
-                            }
-                        }
-                }
-            }
-            .scrollTargetLayout()
-        }
-        .defaultScrollAnchor(.center)
-        .scrollPosition(id: isInitialRendering ? initialScrolledID : scrolledID, anchor: .center)
-        .onAppear {
-            loadMonthsIfNeeded()
-        }
-        .onChange(of: selectedYearMonth) {
-            loadMonthsIfNeeded()
-        }
-        .onDisappear {
-            isInitialRendering = true
-            yearMonths.removeAll()
-        }
-    }
-
-    // MARK: - Private Methods
-    private var scrolledID: Binding<Date?> {
-        Binding {
-            selectedYearMonth.startOfMonth
-        } set: { newValue in
-            if let newValue {
-                selectedYearMonth = newValue
-            }
-        }
-    }
-
-    private var initialScrolledID: Binding<Date?> {
-        Binding(get: { nil }, set: { _ in })
-    }
-
-    private func loadMonthsIfNeeded() {
-        let bufferSize = 10
-        let isCurrentMonthLoaded = yearMonths.contains { $0.isInSameYearMonth(selectedYearMonth) }
-
-        guard !isCurrentMonthLoaded else { return }
-
-        yearMonths = selectedYearMonth.monthsAround(bufferSize: bufferSize)
-    }
-
-    private func appendMonthsIfNeeded(for yearMonth: Date) {
-        if yearMonths.first == yearMonth,
-            let previousMonth = Calendar.current.date(byAdding: .month, value: -1, to: yearMonth)
-        {
-            yearMonths.insert(previousMonth, at: 0)
-        }
-
-        if yearMonths.last == yearMonth,
-            let nextMonth = Calendar.current.date(byAdding: .month, value: 1, to: yearMonth)
-        {
-            yearMonths.append(nextMonth)
-        }
-    }
-}
-```
-
-</details>
-
-<details>
-<summary>Usage</summary>
-
-```swift
-import SwiftUI
-import SwiftUICalendar
-
-struct MyCalendarView: View {
-    @State private var selectedMonth = Date()
-
-    var body: some View {
-        ScrollableCalendarList(selectedYearMonth: $selectedMonth) { yearMonth in
-            VStack {
-                // Month header
-                Text(yearMonth.formatted(.dateTime.year().month()))
-                    .font(.headline)
-
-                // Calendar content for this month
-                WeekList(yearMonth: yearMonth) { date in
-                    Text(date.day, format: .number)
-                        .padding(8)
-                        .background(date.isToday ? Color.blue : Color.clear)
-                        .foregroundStyle(date.isToday ? .white : .primary)
-                        .clipShape(Circle())
-                }
-            }
-            .padding()
-        }
-    }
-}
-```
-
-</details>
-
-### PagedCalendarList
-
-A horizontally paginated calendar view that lets users swipe between months.
-
-<details>
-<summary>Implementation</summary>
-
-```swift
-import SwiftUI
-
-public struct PagedCalendarList<Content>: View where Content: View {
-    @Binding var selectedYearMonth: Date
-    let content: (_ yearMonth: Date) -> Content
-
-    @State private var yearMonths: [Date] = []
-    @State private var isInitialRendering = true
-
-    public init(
-        selectedYearMonth: Binding<Date>,
-        @ViewBuilder content: @escaping (_ yearMonth: Date) -> Content
-    ) {
-        self._selectedYearMonth = selectedYearMonth
-        self.content = content
-    }
-
-    public var body: some View {
-        GeometryReader { geometry in
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 0) {
-                    ForEach(yearMonths, id: \.startOfMonth) { yearMonth in
-                        content(yearMonth)
-                            .onAppear {
-                                appendMonthsIfNeeded(for: yearMonth)
-                                if isInitialRendering,
-                                    yearMonth.isInSameYearMonth(selectedYearMonth)
-                                {
-                                    isInitialRendering = false
-                                }
-                            }
-                            .frame(width: geometry.size.width)
-                    }
-                }
-                .scrollTargetLayout()
-            }
-            .scrollTargetBehavior(.paging)
-            .defaultScrollAnchor(.center)
-            .scrollPosition(
-                id: isInitialRendering ? initialScrolledID : scrolledID, anchor: .center
-            )
-            .onAppear {
-                loadMonthsIfNeeded()
-            }
-            .onChange(of: selectedYearMonth) {
-                loadMonthsIfNeeded()
-            }
-            .onDisappear {
-                isInitialRendering = true
-                yearMonths.removeAll()
-            }
-        }
-    }
-
-    // Private methods omitted for brevity (same logic as ScrollableCalendarList)
-}
-```
-
-</details>
-
-<details>
-<summary>Usage</summary>
-
-```swift
-import SwiftUI
-import SwiftUICalendar
-
-struct MyPagedCalendarView: View {
-    @State private var selectedMonth = Date()
-
-    var body: some View {
-        PagedCalendarList(selectedYearMonth: $selectedMonth) { yearMonth in
-            VStack {
-                // Month header
-                Text(yearMonth.formatted(.dateTime.year().month()))
-                    .font(.headline)
-
-                // Weekday row
-                WeekRow { date in
-                    Text(date.weekdaySymbol(.veryShort))
-                        .font(.caption)
-                }
-
-                // Calendar content for this month
-                WeekList(yearMonth: yearMonth) { date in
-                    Text(date.day, format: .number)
-                        .frame(height: 40)
-                        .foregroundStyle(date.isInSameYearMonth(yearMonth) ? .primary : .secondary)
-                }
-            }
-            .padding()
-        }
-    }
-}
-```
-
-</details>
-
-### WeekList
-
-A view that displays all weeks in a month, with customizable day cells.
-
-<details>
-<summary>Implementation</summary>
-
-```swift
-import SwiftUI
-
-public struct WeekList<Content>: View where Content: View {
-    let yearMonth: Date
-    let content: (_ date: Date) -> Content
-
-    public init(
-        yearMonth: Date,
-        @ViewBuilder content: @escaping (_ date: Date) -> Content
-    ) {
-        self.yearMonth = yearMonth
-        self.content = content
-    }
-
-    public var body: some View {
-        VStack {
-            ForEach(weeksInCurrentMonth(), id: \.self) { startOfWeek in
-                WeekRow(date: startOfWeek) { date in
-                    content(date)
-                }
-            }
-        }
-    }
-
-    // MARK: - Private Methods
-    private func weeksInCurrentMonth() -> [Date] {
-        (0..<yearMonth.weeksInMonth).compactMap { weekIndex in
-            Calendar.current.date(
-                byAdding: .weekOfMonth,
-                value: weekIndex,
-                to: yearMonth.startOfMonth
-            )
-        }
-    }
-}
-```
-
-</details>
-
-<details>
-<summary>Usage</summary>
-
-```swift
-import SwiftUI
-import SwiftUICalendar
-
-struct MonthView: View {
-    let month = Date() // Current month
-
-    var body: some View {
-        VStack {
-            // Month header
-            Text(month.monthSymbol(.full))
-                .font(.headline)
-
-            // Week days header
-            WeekRow { date in
-                Text(date.weekdaySymbol(.veryShort))
-                    .font(.caption)
-            }
-
-            // Calendar grid
-            WeekList(yearMonth: month) { date in
-                Text(date.day, format: .number)
-                    .padding(8)
-                    .background(date.isToday ? Color.blue : Color.clear)
-                    .foregroundStyle(
-                        date.isInSameYearMonth(month)
-                            ? (date.isToday ? .white : .primary)
-                            : .secondary
-                    )
-                    .clipShape(Circle())
-            }
-        }
-    }
-}
-```
-
-</details>
-
-### WeekRow
-
-A horizontal row of seven days, perfect for weekday headers or a single week view.
-
-<details>
-<summary>Implementation</summary>
-
-```swift
-import SwiftUI
-
-public struct WeekRow<Content>: View where Content: View {
-    let date: Date
-    let content: (_ date: Date) -> Content
-
-    public init(
-        date: Date = Date.now,
-        @ViewBuilder content: @escaping (_ date: Date) -> Content
-    ) {
-        self.date = date
-        self.content = content
-    }
-
-    public var body: some View {
-        HStack(spacing: 0) {
-            ForEach(date.weekDates, id: \.self) { weekDate in
-                content(weekDate)
-                    .frame(maxWidth: .infinity)
-            }
-        }
-    }
-}
-```
-
-</details>
-
-<details>
-<summary>Usage</summary>
-
-```swift
-import SwiftUI
-import SwiftUICalendar
-
-struct WeekdayHeaderView: View {
-    var body: some View {
-        WeekRow { date in
-            Text(date.weekdaySymbol(.short))
-                .font(.caption)
-                .foregroundStyle(date.isWeekend ? .secondary : .primary)
-        }
-    }
-}
-
-struct WeekView: View {
-    let weekStart = Date().startOfWeek
-
-    var body: some View {
-        WeekRow(date: weekStart) { date in
-            VStack {
-                Text(date.day, format: .number)
-                    .font(.title3)
-
-                Text(date.weekdaySymbol(.veryShort))
-                    .font(.caption)
-
-                // Indicator for today
-                if date.isToday {
-                    Circle()
-                        .fill(.blue)
-                        .frame(width: 6, height: 6)
-                }
-            }
-            .padding(8)
-            .background(date.isToday ? Color.blue.opacity(0.1) : Color.clear)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-        }
-    }
-}
-```
-
-</details>
+## Migrating from 1.x 🔀
+
+2.0 removes the public extension on `Date`. Its short names (`year`, `day`, `isToday`, …) could collide with an app's own extensions, and they always used `Calendar.current`. Replace them with Foundation, using the calendar from the environment:
+
+| 1.x                                  | 2.0                                                                |
+| ------------------------------------ | ------------------------------------------------------------------ |
+| `date.year`, `date.month`, `date.day` | `calendar.component(.year, from: date)`, and so on                 |
+| `date.weekday`, `date.weekOfMonth`   | `calendar.component(.weekday, from: date)`                         |
+| `date.isToday`                       | `calendar.isDateInToday(date)`                                     |
+| `date.isWeekend`                     | `calendar.isDateInWeekend(date)`                                   |
+| `date.isInSameYearMonth(other)`      | `calendar.isDate(date, equalTo: other, toGranularity: .month)`     |
+| `date.startOfMonth`                  | `calendar.dateInterval(of: .month, for: date)?.start`              |
+| `date.startOfWeek`                   | `calendar.dateInterval(of: .weekOfYear, for: date)?.start`         |
+| `date.monthSymbol(.full)`            | `date.formatted(.dateTime.month(.wide))`                           |
+| `date.weekdaySymbol(.veryShort)`     | `date.formatted(.dateTime.weekday(.narrow))`                       |
+| `date.weekDates`, `date.weeksInMonth`, `date.monthsAround(bufferSize:)` | No replacement; the views do this for you |
+
+Two things behave differently:
+
+- The views follow `\.calendar` from the environment instead of `Calendar.current`. Unless you set it, the two are the same.
+- `PagedCalendarList` and `ScrollableCalendarList` pass the first moment of the month to `content`. In 1.x the day and time were those of `selectedYearMonth`.
 
 ## License 📄
 

@@ -2,6 +2,8 @@ import SwiftUI
 import SwiftUICalendar
 
 struct ScrollableCalendar: View {
+    @Environment(\.calendar) private var calendar
+
     @Binding var selectedYearMonth: Date
 
     var body: some View {
@@ -9,9 +11,9 @@ struct ScrollableCalendar: View {
             VStack(spacing: 0) {
                 // MARK: Weekday Symbols
                 WeekRow { date in
-                    Text(date.weekdaySymbol(.veryShort))
+                    Text(date, format: .dateTime.weekday(.narrow))
                         .font(.system(size: 12, weight: .light))
-                        .foregroundStyle(date.isWeekend ? .secondary : .primary)
+                        .foregroundStyle(calendar.isDateInWeekend(date) ? .secondary : .primary)
                 }
                 .background(.gray.opacity(0.1))
 
@@ -21,7 +23,9 @@ struct ScrollableCalendar: View {
                     VStack(spacing: 4) {
                         // MARK: YearMonth Symbol
                         WeekRow { date in
-                            if date.weekday == yearMonth.startOfMonth.weekday {
+                            // `yearMonth` is the first day of the month, so this puts
+                            // the title above the column that day falls in.
+                            if weekday(of: date) == weekday(of: yearMonth) {
                                 VStack {
                                     Text(yearMonth.formatted(.dateTime.year()))
                                         .font(.system(size: 12, weight: .bold))
@@ -29,7 +33,7 @@ struct ScrollableCalendar: View {
                                         .font(.system(size: 24, weight: .bold))
                                 }
                                 .foregroundStyle(
-                                    yearMonth.isInSameYearMonth(Date.now) ? .accentColor : Color.primary
+                                    isSameMonth(yearMonth, Date.now) ? Color.accentColor : Color.primary
                                 )
                             } else {
                                 Spacer()
@@ -38,36 +42,37 @@ struct ScrollableCalendar: View {
 
                         // MARK: Calendar Body
                         WeekList(yearMonth: yearMonth) { date in
+                            let isToday = calendar.isDateInToday(date)
+                            let isWeekend = calendar.isDateInWeekend(date)
+
                             VStack {
                                 Divider()
 
                                 ZStack {
-                                    if date.isToday {
+                                    if isToday {
                                         Circle()
                                             .frame(width: 24, height: 24)
                                             .foregroundStyle(.tint)
                                     }
 
-                                    Text(date.day, format: .number)
-                                        .font(.system(size: 12, weight: date.isToday ? .bold : .light))
+                                    Text(calendar.component(.day, from: date), format: .number)
+                                        .font(.system(size: 12, weight: isToday ? .bold : .light))
                                         .frame(width: 24, height: 24)
                                         .foregroundStyle(
-                                            date.isToday
-                                                ? .white : date.isWeekend ? .secondary : .primary
+                                            isToday ? .white : isWeekend ? .secondary : .primary
                                         )
-
                                 }
                                 .frame(maxHeight: .infinity, alignment: .top)
                             }
                             .frame(height: 96)
-                            .opacity(date.isInSameYearMonth(yearMonth) ? 1 : 0)
+                            .opacity(isSameMonth(date, yearMonth) ? 1 : 0)
                         }
                     }
                 }
             }
-            .navigationTitle(selectedYearMonth.monthSymbol(.full))
+            .navigationTitle(selectedYearMonth.formatted(.dateTime.month(.wide)))
             .toolbar {
-                if !selectedYearMonth.isInSameYearMonth(Date.now) {
+                if !isSameMonth(selectedYearMonth, Date.now) {
                     Button("Today") {
                         withAnimation {
                             selectedYearMonth = Date.now
@@ -76,6 +81,14 @@ struct ScrollableCalendar: View {
                 }
             }
         }
+    }
+
+    private func isSameMonth(_ date: Date, _ other: Date) -> Bool {
+        calendar.isDate(date, equalTo: other, toGranularity: .month)
+    }
+
+    private func weekday(of date: Date) -> Int {
+        calendar.component(.weekday, from: date)
     }
 }
 

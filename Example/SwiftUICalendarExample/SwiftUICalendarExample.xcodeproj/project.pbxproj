@@ -101,7 +101,7 @@
 			mainGroup = C6F6E5FE2DA8DD55005F4AEC;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				C6725E052DA8DE8A00AC49BA /* XCRemoteSwiftPackageReference "swiftui-calendar" */,
+				C6725E052DA8DE8A00AC49BA /* XCLocalSwiftPackageReference "../.." */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = C6F6E6082DA8DD55005F4AEC /* Products */;
@@ -351,21 +351,16 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		C6725E052DA8DE8A00AC49BA /* XCRemoteSwiftPackageReference "swiftui-calendar" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/Chiji1108/swiftui-calendar.git";
-			requirement = {
-				branch = main;
-				kind = branch;
-			};
+/* Begin XCLocalSwiftPackageReference section */
+		C6725E052DA8DE8A00AC49BA /* XCLocalSwiftPackageReference "../.." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../..;
 		};
-/* End XCRemoteSwiftPackageReference section */
+/* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		C6725E062DA8DE8A00AC49BA /* SwiftUICalendar */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = C6725E052DA8DE8A00AC49BA /* XCRemoteSwiftPackageReference "swiftui-calendar" */;
 			productName = SwiftUICalendar;
 		};
 /* End XCSwiftPackageProductDependency section */
