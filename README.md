@@ -39,7 +39,7 @@ Add the following to your `Package.swift` file:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/Chiji1108/swiftui-calendar.git", branch: "main")
+    .package(url: "https://github.com/Chiji1108/swiftui-calendar.git", from: "1.0.0")
 ]
 ```
 
