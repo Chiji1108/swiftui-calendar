@@ -5,6 +5,7 @@ Build your own calendars with SwiftUI.
 [![Swift Version](https://img.shields.io/badge/Swift-6.1-orange.svg)](https://swift.org)
 [![Platform](https://img.shields.io/badge/Platform-iOS%20|%20macOS%20|%20tvOS%20|%20watchOS%20|%20visionOS-lightgrey.svg)](https://developer.apple.com)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/Chiji1108/swiftui-calendar/actions/workflows/ci.yml/badge.svg)](https://github.com/Chiji1108/swiftui-calendar/actions/workflows/ci.yml)
 
 ## Requirements 🔧
 
@@ -106,6 +107,15 @@ MonthView()
 
 Read the same calendar in your cells with `@Environment(\.calendar)`, as the example above does, so that your cells and the layout agree.
 
+Formatting is the one place where that takes an extra step. `date.formatted(...)` and `Text(date, format:)` use the calendar of the format, which is the user's unless you set it. With another calendar in the environment, give it to the format, or a month title can name a month of a different calendar than the one laid out:
+
+```swift
+var monthTitle = Date.FormatStyle.dateTime.month(.wide)
+monthTitle.calendar = calendar
+
+Text(yearMonth, format: monthTitle)
+```
+
 ### Documentation
 
 Every public type has documentation comments. In Xcode, Option-click a type, or choose **Product > Build Documentation**.
@@ -151,9 +161,9 @@ struct ScrollableCalendar: View {
                             // the title above the column that day falls in.
                             if weekday(of: date) == weekday(of: yearMonth) {
                                 VStack {
-                                    Text(yearMonth.formatted(.dateTime.year()))
+                                    Text(yearMonth.formatted(inCalendar(.dateTime.year())))
                                         .font(.system(size: 12, weight: .bold))
-                                    Text(yearMonth.formatted(.dateTime.month()))
+                                    Text(yearMonth.formatted(inCalendar(.dateTime.month())))
                                         .font(.system(size: 24, weight: .bold))
                                 }
                                 .foregroundStyle(
@@ -194,7 +204,7 @@ struct ScrollableCalendar: View {
                     }
                 }
             }
-            .navigationTitle(selectedYearMonth.formatted(.dateTime.month(.wide)))
+            .navigationTitle(selectedYearMonth.formatted(inCalendar(.dateTime.month(.wide))))
             .toolbar {
                 if !isSameMonth(selectedYearMonth, Date.now) {
                     Button("Today") {
@@ -209,6 +219,13 @@ struct ScrollableCalendar: View {
 
     private func isSameMonth(_ date: Date, _ other: Date) -> Bool {
         calendar.isDate(date, equalTo: other, toGranularity: .month)
+    }
+
+    /// Makes a format follow the calendar in the environment, as the layout does.
+    private func inCalendar(_ style: Date.FormatStyle) -> Date.FormatStyle {
+        var style = style
+        style.calendar = calendar
+        return style
     }
 
     private func weekday(of date: Date) -> Int {
@@ -270,7 +287,7 @@ struct PagedCalendar: View {
                 .frame(maxHeight: .infinity, alignment: .top)
                 .padding(.horizontal, 8)
             }
-            .navigationTitle(selectedYearMonth.formatted(.dateTime.month(.wide)))
+            .navigationTitle(selectedYearMonth.formatted(inCalendar(.dateTime.month(.wide))))
             .toolbar {
                 if !isSameMonth(selectedYearMonth, Date.now) {
                     Button("Today") {
@@ -285,6 +302,13 @@ struct PagedCalendar: View {
 
     private func isSameMonth(_ date: Date, _ other: Date) -> Bool {
         calendar.isDate(date, equalTo: other, toGranularity: .month)
+    }
+
+    /// Makes a format follow the calendar in the environment, as the layout does.
+    private func inCalendar(_ style: Date.FormatStyle) -> Date.FormatStyle {
+        var style = style
+        style.calendar = calendar
+        return style
     }
 }
 

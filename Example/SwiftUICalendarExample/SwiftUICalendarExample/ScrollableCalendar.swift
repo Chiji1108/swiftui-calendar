@@ -27,9 +27,9 @@ struct ScrollableCalendar: View {
                             // the title above the column that day falls in.
                             if weekday(of: date) == weekday(of: yearMonth) {
                                 VStack {
-                                    Text(yearMonth.formatted(.dateTime.year()))
+                                    Text(yearMonth.formatted(inCalendar(.dateTime.year())))
                                         .font(.system(size: 12, weight: .bold))
-                                    Text(yearMonth.formatted(.dateTime.month()))
+                                    Text(yearMonth.formatted(inCalendar(.dateTime.month())))
                                         .font(.system(size: 24, weight: .bold))
                                 }
                                 .foregroundStyle(
@@ -70,7 +70,7 @@ struct ScrollableCalendar: View {
                     }
                 }
             }
-            .navigationTitle(selectedYearMonth.formatted(.dateTime.month(.wide)))
+            .navigationTitle(selectedYearMonth.formatted(inCalendar(.dateTime.month(.wide))))
             .toolbar {
                 if !isSameMonth(selectedYearMonth, Date.now) {
                     Button("Today") {
@@ -85,6 +85,13 @@ struct ScrollableCalendar: View {
 
     private func isSameMonth(_ date: Date, _ other: Date) -> Bool {
         calendar.isDate(date, equalTo: other, toGranularity: .month)
+    }
+
+    /// Makes a format follow the calendar in the environment, as the layout does.
+    private func inCalendar(_ style: Date.FormatStyle) -> Date.FormatStyle {
+        var style = style
+        style.calendar = calendar
+        return style
     }
 
     private func weekday(of date: Date) -> Int {
