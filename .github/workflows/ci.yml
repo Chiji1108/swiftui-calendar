@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show the toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+      - name: Build
+        run: swift build
+      - name: Test
+        run: swift test
+      - name: Build the example app
+        run: >
+          xcodebuild build
+          -project Example/SwiftUICalendarExample/SwiftUICalendarExample.xcodeproj
+          -scheme SwiftUICalendarExample
+          -destination 'platform=macOS'
+          CODE_SIGNING_ALLOWED=NO
